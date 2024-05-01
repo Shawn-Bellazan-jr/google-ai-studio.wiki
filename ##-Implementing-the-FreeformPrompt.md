@@ -1,88 +1,99 @@
-# Core Layer 
 
-While the core layer typically focuses on business logic and data structures, and the UI is handled by the front-end, we can still define the essential elements and interactions of the FreeformPrompt within the core layer to guide the front-end implementation. Here's how you can approach it:
+﻿## Core Functionality for Freeform Prompt
 
-**1. Core Model:**
+Here's how you can implement the core functionality for a Freeform Prompt within your `GoogleAIStudio.Core` layer, based on the UI elements you've described:
 
-*   **FreeformPrompt Class:**
-    ```C#
-    public class FreeformPrompt : Prompt // Inheriting from a base Prompt class
-    {
-        public string Text { get; set; }  // The main text content of the prompt
+**1. Models:**
 
-        // Optional additional properties
-        public List<Media> Media { get; set; } // To store images, videos, or other media
-        public string TestInput { get; set; }  // For optional test input related to the prompt
-    }
-
-    // Supporting class for media
-    public class Media 
-    {
-        public MediaType Type { get; set; } // Enum for Image, Video, Audio, File
-        public string Source { get; set; }   // Path or URL to the media
-    } 
-    ```
-
-**2. Core Logic (Services):**
-
-*   **PromptService Interface:** Define an interface in the core layer that outlines the operations related to prompts. This promotes loose coupling and allows for different implementations. 
-    ```C#
-    public interface IPromptService
-    {
-        Task<FreeformPrompt> GetFreeformPromptById(int id);
-        Task<int> CreateFreeformPrompt(FreeformPrompt prompt);
-        Task UpdateFreeformPrompt(FreeformPrompt prompt);
-        // ... other methods for managing prompts (delete, search, etc.)
-    }
-    ```
-
-*   **PromptService Implementation:** Implement the `IPromptService` interface in the API or a separate Core project. This implementation will handle the actual data access and business logic using your chosen database and any necessary validation or processing.
-
-**3. Front-end Implementation (Guidance from Core):**
-
-*   **View Model:** Create a `FreeformPromptViewModel` in your .NET MAUI project that interacts with the `IPromptService` to retrieve, create, or update `FreeformPrompt` data. 
-*   **View:**
-    *   **Text Input:** Use a large text area or editor component for the main prompt text input, binding it to the `Text` property of the `FreeformPromptViewModel`.
-    *   **Media Input:**
-        *   Implement a mechanism for users to upload or specify media (images, videos, etc.). 
-        *   Store the media information (type and source) in the `Media` property of the `FreeformPrompt` object.
-        *   Consider using a library or component that handles media display and interaction within .NET MAUI.
-    *   **Test Input:** Include an optional input field for test input, similar to the main text input.
-    *   **Run Settings:**
-        *   Create UI elements (dropdowns, sliders, etc.) for controlling run settings like model selection, token count, temperature, and stop sequences.
-        *   These settings might be stored separately or associated with the `FreeformPrompt` depending on your design.
-    *   **Data Binding:** Bind the UI elements to the corresponding properties in the `FreeformPromptViewModel` using data binding mechanisms provided by .NET MAUI.
-    *   **Commands:** Implement commands in the `FreeformPromptViewModel` to handle user actions like saving the prompt, adding media, or triggering the generation process on Google AI Studio.
-
-**4. Communication:**
-
-*   The front-end `FreeformPromptViewModel` will use the `IPromptService` to communicate with the back-end API to perform CRUD operations and any necessary business logic.
-*   The API will use the concrete implementation of `IPromptService` to interact with the database and handle the data persistence.
-
-**Additional Considerations:**
-
-*   **Validation:** Implement validation rules in the `FreeformPromptViewModel` to ensure data consistency and proper formatting.
-*   **Error Handling:** Handle potential errors gracefully, providing feedback to the user through the UI.
-*   **UI/UX Design:** Pay attention to the UI/UX aspects to create a user-friendly and intuitive interface for crafting freeform prompts. Consider using appropriate styling, layout, and interactive elements.
-*   **Media Management:** Determine how media files will be stored (locally or on a server) and how they will be accessed and displayed within the application.
-
-**Example (ViewModel):**
+*   **Prompt.cs:** 
 ```C#
-public class FreeformPromptViewModel : INotifyPropertyChanged 
+public class Prompt
 {
-    private readonly IPromptService _promptService;
+    public Guid Id { get; set; }
+    public string Text { get; set; }
+    public DateTime CreatedDate { get; set; }
+    // ... other common prompt attributes 
+}
+```
 
-    public FreeformPrompt Prompt { get; set; }
+*   **FreeformPrompt.cs:**
+```C#
+public class FreeformPrompt : Prompt
+{
+    // No additional properties needed for now
+}
+```
 
-    // Commands for Save, Add Media, etc.
+**2. Interfaces:**
 
-    public FreeformPromptViewModel(IPromptService promptService)
+*   **IPromptService.cs:**
+```C#
+public interface IPromptService
+{
+    Task<FreeformPrompt> GetPromptByIdAsync(Guid id);
+    Task<IEnumerable<FreeformPrompt>> GetAllPromptsAsync();
+    Task<FreeformPrompt> CreatePromptAsync(FreeformPrompt prompt);
+    Task UpdatePromptAsync(FreeformPrompt prompt);
+    Task DeletePromptAsync(Guid id);
+}
+```
+
+**3. Services:**
+
+*   **PromptService.cs:**
+```C#
+public class PromptService : IPromptService
+{
+    private readonly IRepository<FreeformPrompt> _promptRepository;
+
+    public PromptService(IRepository<FreeformPrompt> promptRepository)
     {
-        _promptService = promptService;
-        // ... initialize Prompt and commands
+        _promptRepository = promptRepository;
     }
 
-    // Methods to handle user interactions and API calls using _promptService
-}```content_copyUse code with caution.﻿ 
+    // Implement the methods defined in IPromptService using _promptRepository
+    // Example:
+    public async Task<FreeformPrompt> GetPromptByIdAsync(Guid id)
+    {
+        return await _promptRepository.GetByIdAsync(id);
+    }
+    // ... other implementations
+}
+```
 
-**Remember that this is a high-level overview, and the specific implementation details will depend on your chosen technologies and design choices.** 
+**4. Data Access (Repository):**
+
+*   Create a generic repository interface `IRepository<T>` with basic CRUD operations.
+*   Implement the repository using your chosen database technology (e.g., Entity Framework Core for SQL databases, MongoDB driver for MongoDB).
+
+**5. Additional Considerations:**
+
+*   **Input Validation:** Implement input validation in the `PromptService` to ensure the prompt text meets any necessary criteria (e.g., length restrictions, allowed characters). 
+*   **Model Options:** 
+    *   You could potentially add properties to the `FreeformPrompt` model to store additional information from the UI, such as:
+        *   `Model`: An enum or string representing the selected AI model.
+        *   `Temperature`: A value representing the creativity/randomness setting.
+        *   `StopSequences`: A list of strings that signal the model to stop generating text.
+*   **Integration with Google AI Studio:** 
+    *   Create a separate service or class to handle communication with the Google AI Studio API.
+    *   This service would use the prompt text and any relevant options (model, temperature, etc.) to send requests to Google AI Studio and retrieve generated responses.
+
+**Example Usage:**
+
+```C#
+// In your API Controller
+public async Task<IActionResult> GetPrompt(Guid id)
+{
+    var prompt = await _promptService.GetPromptByIdAsync(id);
+    if (prompt == null)
+    {
+        return NotFound();
+    }
+    return Ok(prompt);
+}
+```
+
+**Remember to adjust the implementation details based on your chosen database, API integration methods, and the specific features you want to support in your application.**
+
+**Let me know if you have any other questions.** 
+﻿
